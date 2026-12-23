@@ -1,0 +1,48 @@
+name: Publicar Hello en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['Hello-Ingles-v1.zip', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Comprobar los archivos de la app
+        run: |
+          unzip -q Hello-Ingles-v1.zip 'site/*'
+          test -s site/index.html
+          test -s site/hello.js
+          test -s site/sw.js
+          test -s site/manifest.webmanifest
+          test -s site/icon-192.png
+          test -s site/icon-maskable-512.png
+          test "$(find site/fichas -name '*.pdf' -type f | wc -l)" -eq 27
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
